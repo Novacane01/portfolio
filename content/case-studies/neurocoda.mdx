@@ -1,0 +1,71 @@
+---
+slug: neurocoda
+title: Neurocoda
+---
+
+<HeroFrame
+  visual="neurocoda"
+  caption="Real-time 1D convolutional neural audio codec paired with a WebSocket and UDP VoIP relay targeting Raspberry Pi hardware."
+/>
+
+<MetricStrip
+  items={[
+    { label: "Audio Pipeline", value: "16 kHz Mono", detail: "Live microphone capture & playback in 320-frame chunks" },
+    { label: "Codec Backbone", value: "1→16→32→64", detail: "Three-layer stride-2 1D Conv / Transposed-Conv autoencoder" },
+    { label: "Transport Split", value: "WS + UDP", detail: "WebSocket room control (8080) + per-room UDP relay (8000–9000)" },
+    { label: "Target Hardware", value: "Raspberry Pi", detail: "Edge-oriented inference pipeline for low-bandwidth voice" }
+  ]}
+/>
+
+## Problem
+
+Modern neural speech codecs achieve impressive compression at ultra-low bitrates, yet most reference implementations assume datacenter or desktop GPUs. Running real-time neural voice compression on constrained edge devices like a **Raspberry Pi** requires balancing model expressiveness, framing latency, and network transport overhead so end-to-end voice calls stay responsive.
+
+## Approach
+
+Neurocoda separates **neural compression**, **real-time audio framing**, and **network transport** into clean, inspectable Python modules so each stage can be profiled independently on edge hardware.
+
+<ArchitectureDiagram
+  title="Real-Time Neural VoIP Capture, Compression & Relay Pipeline"
+  lanes={[
+    {
+      stage: "Capture",
+      title: "16 kHz Ring Buffer",
+      detail: "sounddevice captures mono microphone frames into lock-safe ring buffers packaged as 320-sample chunks."
+    },
+    {
+      stage: "Codec",
+      title: "1D Conv Autoencoder",
+      detail: "PyTorch Encoder (1→16→32→64, stride 2) compresses frames toward quantized latent packets; symmetric Decoder reconstructs."
+    },
+    {
+      stage: "Control Plane",
+      title: "UDP Discovery + WS",
+      detail: "Clients auto-discover the LAN server on UDP 50000 and manage rooms over WebSocket on port 8080."
+    },
+    {
+      stage: "Media Plane",
+      title: "Per-Room UDP Relay",
+      detail: "Dedicated UDP sockets (ports 8000–9000) stream packets between peers with rolling throughput telemetry."
+    }
+  ]}
+/>
+
+### Lightweight Convolutional Codec (`codec.py`)
+
+The neural codec uses a symmetric three-layer 1D convolutional `Encoder` and transposed-convolutional `Decoder` (`1 → 16 → 32 → 64` channels with stride-2 downsampling and upsampling), trained on framed audio using L1 reconstruction loss and Adam. Companion notebooks (`Encoder.ipynb`, `quantizer.ipynb`) explore quantization bottlenecks on top of the learned latent space to push bandwidth lower without blowing up CPU latency.
+
+### Low-Latency Room Relay (`server.py` & `client.py`)
+
+Rather than tunneling real-time audio over TCP—where head-of-line blocking causes call stalls—Neurocoda splits traffic cleanly:
+
+- **LAN discovery**: UDP broadcast on port `50000` finds the relay server automatically without manual IP entry.
+- **Session control**: WebSocket connections on port `8080` coordinate room creation, joins, and teardown.
+- **Audio streaming**: Each active room binds a dedicated UDP port (`8000–9000`), while the server tracks per-client rolling throughput live via Matplotlib.
+- **Live A/B comparison**: During a call, pressing `t` toggles neural compression on or off in real time alongside mute (`m`) and hangup (`q`), making bandwidth and perceptual quality immediately testable.
+
+## Outcomes & Learnings
+
+- Demonstrated an end-to-end working prototype combining PyTorch inference, real-time audio ring buffering, and split WebSocket/UDP VoIP networking.
+- Built live throughput monitoring directly into the relay server to quantify wire-rate savings when toggling the neural encoder mid-call.
+- Isolated quantization experiments cleanly from the transport stack so tighter bitrate bottlenecks can be swapped in without touching room signaling or audio I/O.

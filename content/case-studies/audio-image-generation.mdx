@@ -1,0 +1,77 @@
+---
+slug: audio-image-generation
+title: AIG — Acoustic Scene Summaries
+---
+
+<HeroFrame
+  src="/images/projects/aig-band-motor.jpg"
+  alt="AIG composite visual scene generated for the band_motor urban soundscape, layering a guitarist, semi-transparent saxophonist, pedestrians, and car onto the city square template"
+  fit="cover"
+  surface="light"
+  caption="Generated AIG composite scene for the band_motor field recording—layering detected acoustic sources (musicians, vehicle, pedestrians) by z-index and confidence-scaled opacity."
+/>
+
+<MetricStrip
+  items={[
+    { label: "Perceptual Accuracy", value: "69.1%", detail: "Aggregated accuracy across a 17-participant human evaluation" },
+    { label: "Sliding Window", value: "5s / 1s", detail: "5-second analysis windows with 1-second stride for temporal coverage" },
+    { label: "Aggregation", value: "Power Mean", detail: "k = 2..3 preserves salient transients instead of diluting in silence" },
+    { label: "Backbone", value: "BEATs + VAE", detail: "Audio Transformer mapped to Google AudioSet ontology + visual layering" }
+  ]}
+/>
+
+## Problem
+
+Sound editors routinely sift through thousands of field recordings whose filenames are terse, inconsistent, or ambiguous. Auditioning clips sequentially is slow because audio cannot be skimmed in parallel the way visual thumbnails can. Developed as a Final Project at **École Centrale de Nantes** (supervised by Modan Tailleur), **AIG** explores whether acoustic events inside a clip can be summarized into an immediately readable visual "scene icon" for **Urban City Square** soundscapes.
+
+## Approach
+
+Instead of treating an audio clip as a single flat label, AIG models temporal acoustic events, preserves brief but perceptually salient sounds, and composes a perspective-consistent visual scene.
+
+<ArchitectureDiagram
+  title="Acoustic Feature Extraction to Visual Scene Composition"
+  lanes={[
+    {
+      stage: "Framing",
+      title: "Sliding Window",
+      detail: "Splits field recordings into 5-second windows (1-second stride) so transient events are captured cleanly."
+    },
+    {
+      stage: "Inference",
+      title: "BEATs + AudioSet",
+      detail: "Extracts probability vectors over the Google AudioSet hierarchy using the BEATs audio transformer."
+    },
+    {
+      stage: "Aggregation",
+      title: "Power Mean (k=2..3)",
+      detail: "Consolidates overlapping window probabilities so brief events (like a car horn) aren't washed out by silence."
+    },
+    {
+      stage: "Composition",
+      title: "Z-Index & Opacity",
+      detail: "Layers dynamic assets (birds, fountains, traffic, musicians) onto a base scene with confidence-scaled opacity."
+    }
+  ]}
+/>
+
+### Solving Temporal Dilution with Power Mean Aggregation
+
+A simple arithmetic mean across a 30-second urban recording suppresses short, defining sounds—a passing car horn or street musician gets averaged down toward zero by surrounding ambient noise. Using **Power Mean Aggregation** (`k = 2` or `k = 3`) weights high-confidence peaks more strongly so transient acoustic cues reliably surface in the visual summary.
+
+### Perspective-Aware Visual Composition
+
+Detected sound classes map to curated visual assets superimposed onto an environmental base template using explicit **z-index layering** (e.g., birds in the background, fountains mid-ground, vehicles and people foreground) while scaling each asset's opacity directly from its aggregated confidence score.
+
+## Perceptual Evaluation & Findings
+
+- **Human evaluation**: Tested with **17 participants** matching generated visual scene summaries against target recordings, achieving **69.1% aggregated accuracy**.
+- **Latent-space error analysis**: Applied **Multi-Dimensional Scaling (MDS)** to inspect where human perception diverged from model predictions.
+- **Concrete diagnostic insight**: The highest confusion pair (*"Band Motor"* vs. *"Marching Band"*) correlated directly with their proximity in feature space—low Euclidean distance (**11.68**) and high cosine similarity (**0.7621**)—pointing toward clearer acoustic disambiguation and DCASE scene classification as next steps.
+
+<HeroFrame
+  src="/images/projects/aig-output-1.png"
+  alt="2D Latent Space Map computed via Multi-Dimensional Scaling of Cosine Distances across urban city soundscapes"
+  fit="contain"
+  surface="light"
+  caption="2D MDS latent-space projection of BEATs cosine distances across evaluated urban soundscapes, illustrating the proximity between Band Motor and Marching Band."
+/>

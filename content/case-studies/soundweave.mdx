@@ -1,0 +1,76 @@
+---
+slug: soundweave
+title: SoundWeave
+---
+
+<HeroFrame
+  src="/images/projects/soundweave-home.png"
+  alt="SoundWeave Home / Recent Listening workspace showing Jump Back In hero, Current Vibe genre pulse, Recent Albums, and Recent Plays"
+  fit="cover"
+  surface="dark"
+  caption="SoundWeave Home / Recent Listening workspace with Live Spotify sync, Current Vibe genre pulse, Recent Albums, and Recent Plays."
+/>
+
+<MetricStrip
+  items={[
+    { label: "Interactive Views", value: "9", detail: "Home, Graph Lab, Time Machine, Rankings, Habits & Discovery" },
+    { label: "Visual E2E Checks", value: "84", detail: "Multi-scale Playwright layout & DPR suite across 4 presets" },
+    { label: "Architecture ADRs", value: "7", detail: "Documented storage, graph transition & demo-mode trade-offs" },
+    { label: "Storage Model", value: "Local SQLite", detail: "Zero cloud backend, zero tracking, optional Spotify OAuth PKCE" }
+  ]}
+/>
+
+## Problem
+
+Spotify's built-in annual wrap-ups reduce years of listening history to a few static cards, while third-party analytics tools typically require handing over account credentials to an opaque cloud backend. Exploring how listening eras evolve—which artists bridge genres, which albums dominated a specific quarter, or how intentional listening compares to passive shuffle—requires fast local querying paired with fluid visual exploration.
+
+## Approach
+
+SoundWeave is built as a **local-first analytics and graph visualization studio** that ingests raw Spotify Extended Streaming History exports directly into SQLite while supporting optional **Live Spotify OAuth 2.0 PKCE** sync.
+
+<ArchitectureDiagram
+  title="Three-Tier Local-First Data & Exploration Pipeline"
+  lanes={[
+    {
+      stage: "Ingestion",
+      title: "Multi-Dataset Import",
+      detail: "Drag-and-drop .zip/.json Extended History or live OAuth 2.0 PKCE sync into a local Personal Store."
+    },
+    {
+      stage: "Storage Split",
+      title: "Three-Tier SQLite",
+      detail: "Separates private Personal Store, CC0 Open Catalog, and 30-day TTL Runtime Cache for entity metadata."
+    },
+    {
+      stage: "Graph & Time",
+      title: "d3-force + Time Machine",
+      detail: "Canvas force graph with directed intentional transitions, cluster isolation, and chronological era playback."
+    },
+    {
+      stage: "Verification",
+      title: "Offline Visual Suite",
+      detail: "84-check Chromium Playwright suite enforcing zero overflow, DPR sizing, and HUD invariants across 4 scales."
+    }
+  ]}
+/>
+
+### Relationship Graph Lab & Directed Transitions
+
+Rather than rendering a noisy hairball, the Relationship Graph Lab runs a `d3-force` HTML5 Canvas simulation supporting **Artists, Tracks, and Genres** connected by session co-listening, era co-occurrence, or shared-genre edges. Selecting any node transitions into an isolated **Focus View** with neighbor cross-links, breadcrumb trails, a picture-in-picture minimap, and inline 30-second audio previews.
+
+<HeroFrame
+  videoSrc="/images/projects/soundweave_graph_demo.mp4"
+  alt="Interactive demo video of SoundWeave Relationship Graph Lab showing force-directed artist and track traversal"
+  surface="dark"
+  caption="Relationship Graph Lab demo—force-directed artist/track graph, cluster isolation, Focus View traversal, and Graph Inspector."
+/>
+
+### Time Machine & Zero-Key Discovery
+
+The **Time Machine** presents listening history as an interactive 3D sleeve carousel stepped by month, quarter, or year. Alongside it, zero-key recommendation shelves (*On Your Vibe*, *Outside Your Vibe*, and *Past Genre Throwback*) query Deezer's public API and cache metadata locally, with a **Saved Crate** persisted in SQLite.
+
+## Engineering Craft & Outcomes
+
+- **Accessible UI architecture**: Built overlays on `@base-ui/react`, notifications on `sonner`, and semantic CSS tokens documented across 7 Architecture Decision Records.
+- **Static Demo Mode**: Designed a zero-cost Cloudflare Pages demo pipeline with offline snapshot generation and an ephemeral preview proxy so visitors can [explore the live SoundWeave demo](https://soundweave-eaq.pages.dev/) without uploading personal exports.
+- **Multi-scale visual testing**: Verified all 9 views and interactive states across `1280×620 @ 1.5×`, `1536×750 @ 1.25×`, `1920×960 @ 1×`, and `2560×1320 @ 1×` using offline fixtures with zero external network flakiness.
