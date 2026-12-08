@@ -123,6 +123,7 @@ export default async function CaseStudyPage({
           source={doc.source}
           components={caseStudyMdxComponents}
           options={{
+            blockJS: false,
             mdxOptions: {
               remarkPlugins: [remarkGfm],
             },
