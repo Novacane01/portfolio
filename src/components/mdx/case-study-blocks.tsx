@@ -43,7 +43,6 @@ export function HeroFrame({
             poster={poster}
             controls
             playsInline
-            muted
             loop
             preload="metadata"
             aria-label={alt || caption || "Project demo video"}
